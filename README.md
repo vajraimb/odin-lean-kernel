@@ -27,7 +27,7 @@ axioms:
   Classical.choice
 ```
 
-`NOCACHE=1` recomputes definitional equality, reduction and type inference instead of reusing a cached result. It is for testing: the accept and reject answers must match a normal run.
+`NOCACHE=1` recomputes definitional equality, reduction and type inference instead of reusing a cached result. Substitution and lifting stay memoized. It is for testing: the accept and reject answers must match a normal run.
 
 The checker uses a deep call stack, so `ulimit -s unlimited` is required.
 

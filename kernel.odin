@@ -139,13 +139,17 @@ lc_slot :: proc(t: ^[]Ent, a, b, c: int) -> ^Ent {
 	h = (h ~ (h >> 31)) * 0xFF51AFD7ED558CCD
 	return &t^[int(h >> 20) & ((1 << LC_BITS) - 1)]
 }
-// NOCACHE=1 recomputes instead of reusing a result. It exists so a test can
-// compare the two runs: a cache that changes an answer is a bug. Hash-consing
-// stays on; it only shares identical terms.
+// NOCACHE=1 recomputes definitional equality, reduction and types. Those are
+// the results a context can change. Substitution and lifting stay memoized:
+// they are functions of the term alone, and dropping them makes a whole export
+// impractical to recheck. Hash-consing stays on; it only shares identical terms.
 no_cache: bool
+result_cache :: proc(t: ^[]Ent) -> bool {
+	return t == &lc_whnfc || t == &lc_whnf || t == &lc_infer || t == &lc_defeq
+}
 
 lc_get :: proc(t: ^[]Ent, a, b, c: int) -> (int, bool) {
-	if no_cache do return 0, false
+	if no_cache && result_cache(t) do return 0, false
 	e := lc_slot(t, a, b, c)
 	if e.gen == cache_gen && e.a == a && e.b == b && e.c == c {
 		if e.hi < len(exprs) && e.hi < len(born) && int(born[e.hi]) <= e.stamp do return e.r, true
@@ -154,7 +158,7 @@ lc_get :: proc(t: ^[]Ent, a, b, c: int) -> (int, bool) {
 	return 0, false
 }
 lc_put :: proc(t: ^[]Ent, a, b, c, r: int, hi: int) {
-	if no_cache do return
+	if no_cache && result_cache(t) do return
 	e := lc_slot(t, a, b, c)
 	e^ = Ent{a, b, c, r, cache_gen, hi, stamp_ctr}
 }
