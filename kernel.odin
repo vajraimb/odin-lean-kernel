@@ -9,6 +9,15 @@
 // Recursors exported by Lean are type-checked and used, but NOT regenerated
 // from the inductive declaration; universe-level constraints of inductive
 // types are NOT checked (strict positivity is).
+//
+// 用 Odin 写的 Lean 4 内核检查器。读取 lean4export 的 NDJSON（格式 3.1.0），
+// 检查由 Sort、Pi、Lambda、App、Let、Proj 和带宇宙层级的常量构成的公理、定义、
+// 定理和 opaque，以及归纳类型和它的递归子（iota 归约、类 K 归约、结构体 eta、投影）。
+// 支持 Nat 字面量（GMP 式快捷路径）和 Quot。四个 Quot 常量只做类型检查，不与
+// 标准陈述比对。字符串字面量有类型，但不会展开成 String.mk。
+// Lean 导出的递归子会做类型检查并使用，但不会从归纳声明重新生成。归纳类型的
+// 宇宙层级约束不检查，严格正性要检查。
+// 实现注释用英文。
 package main
 
 import "base:runtime"

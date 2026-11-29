@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression exports for the kernel.
+"""Regression exports for the kernel. 内核的回归导出。
 
 tests/accept/*.ndjson must exit 0, tests/reject/*.ndjson must exit 1.
 Every file must print the axiom list below. ONLY= is ignored: a run with it

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Turn the true `witness` theorems into false ones.
+把为真的 witness 定理改成假定理。
 
 tests/src/*.lean are accepted by Lean. tests/accept/*.ndjson is their export.
 Lean rejects the same proof once a `let` is bound to `T.b` instead of `T.a`,

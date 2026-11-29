@@ -1,13 +1,19 @@
 # Lean Kernel Arena results (odin-lean-kernel)
 
+当前结果在 README：good 138/138 接受，bad 92/92 拒绝。下面是开发记录。开头的表是最早一轮，后面的更新取代它。
+
+The current result is in the README: 138/138 good accepted, 92/92 bad rejected. Below is the development log. The first table is the earliest run; later sections replace it.
+
 Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>; python3 run.py ./kernel 120`.
+
+测试集：lean-arena-tests.tar.gz（138 个 good，92 个 bad）。运行：`cd <解压目录>; python3 run.py ./kernel 120`。
 
 | expected | accepted | rejected | timeout |
 |---|---|---|---|
 | good (138) | 125 | 11 | 2 |
 | bad (92) | 14 | 78 | 0 |
 
-## Wrongly accepted (soundness bugs)
+## Wrongly accepted (soundness bugs) / 误接受（可靠性漏洞）
 
 - bad/bugs/large-elim-param.ndjson
 - bad/bugs/orphan-rec.ndjson
@@ -24,7 +30,7 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 - bad/tutorial/134_dup_ctor_def.ndjson
 - bad/tutorial/135_dup_rec_def.ndjson
 
-## Wrongly rejected or timed out
+## Wrongly rejected or timed out / 误拒绝或超时
 
 - good/bugs/nat-shift-huge.ndjson (reject, 35.01s) FAIL  natShiftRightHuge: resource limit exceeded (fuel)
 - good/perf/app-lam.ndjson (timeout, 120.1s) 
@@ -40,24 +46,24 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 - good/tutorial/119_reduceCtorParamRefl.mk.ndjson (reject, 0.0s) FAIL  inductive reduceCtorParamRefl: invalid (nested?) occurrence of the inductive type in ((constType (reduce
 - good/tutorial/120_reduceCtorParamRefl2.mk.ndjson (reject, 0.0s) FAIL  inductive reduceCtorParamRefl2: invalid (nested?) occurrence of the inductive type in ((constType (reduc
 
-## 更新：修复投影规则与重复定义
+## 更新：修复投影规则与重复定义 / Update: projection rule and duplicate declarations
 
 - bad: 误放行 14 -> 5，正确拒绝 78 -> 87
 - good: 接受 125，拒绝 10，超时 3（60 秒限制）
 - 仍误放行：large-elim-param, orphan-rec, quot-bad-type, extra-rec, tut06_bad01
 
-## 更新：bad 测试全部拒绝
+## 更新：bad 测试全部拒绝 / Update: every bad file is rejected
 
 - bad: 误放行 5 -> 0，92 个全部正确拒绝
 - good: 接受 125，拒绝 10，超时 3（60 秒限制），与上一轮相同
 - 新增检查：Quot 四个常量的类型、重复宇宙参数、未声明宇宙参数、递归子数量（类型数加嵌套数）、可能为 Prop 的归纳类型的大消去限制
 
-## 更新：opaque 提示的定义可以展开
+## 更新：opaque 提示的定义可以展开 / Update: definitions hinted opaque may unfold
 
 - 根因：hints 为 opaque 的定义被当成不可展开，导致 beta 后类型比较和构造子参数归约失败
 - good: 接受 125 -> 130，拒绝 10 -> 5（全是 fuel 耗尽），超时 3；bad: 92/92 拒绝
 
-## 更新：预算化的惰性展开策略
+## 更新：预算化的惰性展开策略 / Update: budgeted lazy unfolding
 
 - 同头比较：先在小预算内比较参数，超出预算则放弃并展开；高度不同时，先展开较高一侧，预算耗尽后换成展开较低一侧，预算逐轮放大 4 倍
 - 修复巨大移位量的 Nat 字面量归约（shiftRight 与 shiftLeft 0）
@@ -65,7 +71,7 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 - good: 接受 134 / 138；bad: 92 / 92 拒绝
 - 剩余：magma-list-deep-n36 与 magma-list-pair-n21 因表达式节点数超过内存上限被拒，app-lam 与 gf3-matrix-product 超时（常数因子问题）
 
-## 更新：性能优化
+## 更新：性能优化 / Update: performance
 
 - 哈希化 hash-cons 表和宇宙层级表，所有缓存改为按代数标记的直接映射有损缓存，清缓存变为 O(1)。
 - Nat 字面量由十进制字符串改为大端字节串，线性时间读写（原先十进制转换为二次复杂度）。
@@ -82,7 +88,7 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 
 仍失败：magma-list-deep-n36、magma-list-pair-n21（资源上限）。
 
-## 更新：同时实例化（减少表达式创建）
+## 更新：同时实例化（减少表达式创建） / Update: instantiate arguments together
 
 - beta 归约与递归子规则展开时，一次性替换全部绑定变量（instantiate_n），不再逐个参数生成整份中间副本。
 - magma-list-pair-n7 新建表达式 11.35M -> 7.16M（约 -37%），耗时 6.8 s -> 5.1 s。
@@ -91,14 +97,14 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 - Arena：good 136/138，bad 92/92 拒绝，无回归。
 - magma-list-pair-n21 / deep-n36 仍超限：n7 约每个四元组 3000 个表达式，n21 估计需要数亿个节点，需要节点回收或更好的缓存命中才能解决。
 
-## 更新：缓存命中率分析
+## 更新：缓存命中率分析 / Update: cache hit rates
 
 - 把有损缓存从 2^21 扩到 2^24 项，新建表达式数完全不变（7156502），说明未命中不是容量驱逐，而是项本身确实不同。
 - whnf_core 的未命中几乎全是 lambda 头的 beta 红式：n7 每个四元组约 200 次，每次替换生成约 15 个新节点；项里带着 Nat.Lemmas 的 reflects_decide 证明体，每个四元组都不同，无法共享。
 - whnf_core 对 Lam/Pi/Sort/Const/字面量/FVar 直接返回，不再进缓存：n7 5.1 s -> 4.4 s。
 - 结论：n21、n36 的瓶颈是每次 beta 都要实例化大型证明项，需要惰性替换（闭包式求值）或节点回收，缓存调参无法解决。
 
-## 更新：惰性替换（闭包求值，LAZY=1 启用）
+## 更新：惰性替换（闭包求值，LAZY=1 启用） / Update: lazy substitution (LAZY=1)
 
 - 新增基于闭包的弱头范式机（whnf_core_lazy）：beta、let 和递归子规则展开只往环境里压入 thunk（项 + 环境），不复制；只有最终需要的参数才通过 instantiate_env 代入并回读成项。被丢弃的证明项和未选中的 minor 不再被复制。
 - thunk 与环境存放在草稿数组中，调用返回时截断；进入 exprs 的只有已代入的项，哈希化不变。
@@ -107,7 +113,7 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 - 效果有限：magma-list-pair-n7 新建表达式 7.16M -> 4.5M，耗时 4.7 s -> 3.5 s；但 unfold-before-literal 73 s -> 110 s，deep-n36 9.8 s -> 34 s，故默认仍用急切实现。
 - n21 / n36 仍超限：剩余的表达式主要来自强制 major 与回读时必须复制的含证明的项（WhnfCore 3.5M、Unfold 0.95M）。要彻底解决需要让 Susp（延迟替换）节点成为 Expr 一类，并让 infer / def_eq 都识别它。
 
-## 更新：区域回收（good 138/138）
+## 更新：区域回收（good 138/138） / Update: region reclamation (good 138/138)
 
 根因不是单步开销，而是表达式池只增不减：n21 约 19.5 万个四元组，每个约 3000 个节点，合计数亿个节点，而其中绝大部分在一次 whnf / def_eq / infer 返回后就再也不可达。
 
@@ -127,7 +133,7 @@ Test suite: lean-arena-tests.tar.gz (138 good, 92 bad). Run: `cd <extracted dir>
 
 Init 仍拒绝的 16 个：4 个 Int32/Int64 的 instRx*HasSize_eq 触发资源上限，其余 12 个连带失败。
 
-## 更新：完整 Init 全部通过（58546 / 0）
+## 更新：完整 Init 全部通过（58546 / 0） / Update: full Init accepted (58546 / 0)
 
 被拒绝的 4 个声明是 Int32 / Int64 的 instRxcHasSize_eq、instRxiHasSize_eq（Int8、Int16 版本能过，说明开销随位宽增长）。
 
@@ -147,7 +153,7 @@ Init 仍拒绝的 16 个：4 个 Int32/Int64 的 instRx*HasSize_eq 触发资源�
 
 Arena 两个最慢用例本轮比上一轮慢约 15%，未做重复测量，不能区分是机器波动还是 hasfv 计算的开销。
 
-## 更新：性能回退分析
+## 更新：性能回退分析 / Update: where the time went
 
 上一轮 Arena 最慢的两个用例变慢约 15%，用交替重复的 CPU 时间（magma-list-deep-n21，每版 4 次）定位：
 
@@ -165,7 +171,7 @@ Arena 两个最慢用例本轮比上一轮慢约 15%，未做重复测量，不�
 - 完整 Init：58546 / 0，105 s（上一轮 115 s），1.7 GB；Arena good 138/138，bad 92/92 拒绝。
 - 上一轮表里 unfold-before-literal 84 s 到 97 s 的差异主要是机器负载波动，旧版与新版重测都约 100 s。
 
-## 实验：缩小 Expr 结构体 / 拆分冷字段（未采用）
+## 实验：缩小 Expr 结构体 / 拆分冷字段（未采用） / Experiment: smaller Expr, split cold fields (not kept)
 
 目标：验证“把冷字段拆出去、让节点更小、缓存行利用率更高”是否有收益。做法：把 16 字节的切片 us 换成驻留表 id（4 字节），hasfv 压进同一个字的最高位，节点从 64 字节降到 48 字节；lbr 在 instantiate 里是热字段，没有拆。
 
@@ -180,7 +186,7 @@ Arena 两个最慢用例本轮比上一轮慢约 15%，未做重复测量，不�
 - 原因推测：64 字节节点恰好与缓存行对齐，一次访问一条线；48 / 56 字节的节点会有一部分跨两条缓存行，下标计算也不再是移位。u16 枚举同样会慢一截，与 u8 枚举的现象一致。这是推测，没有用硬件计数器验证。
 - 结论：想靠布局获益，要么保持 64 字节对齐，要么真正按访问模式拆成并行数组（kind/a/b 与 c/d/lbr 分开），而不是把整个结构体压小。后者没有做。
 
-## 更新：在本地上下文里检查绑定，不再复制整个函数体
+## 更新：在本地上下文里检查绑定，不再复制整个函数体 / Update: check binders in the local context, do not copy the body
 
 热点是 `AddExpr`。let 塔、单参数 beta 链和共享 lambda 参数都会对函数体做 Θ(n²) 的实例化拷贝。`app-lam` 没有推断缓存时是指数级的。
 
@@ -219,7 +225,7 @@ let-ladder、app-lam、beta-ladder 的差距大于方差。其余用例的均值
 - n21 / n36 仍是每次 beta 都实例化大证明项。要再降需要把延迟替换做成表达式节点。并行数组布局也没做。
 - 环境里没有完整 Init 导出，这次没有 Init 数字。
 
-## 更新：大函数体的 beta / let 交给闭包机
+## 更新：大函数体的 beta / let 交给闭包机 / Update: large beta and let go to the closure machine
 
 急切 whnf 在替换一个大函数体时，会复制代入变量能到达的每个节点。`beta-ladder` 因此是 Θ(n²)。`LAZY=1` 整段切到闭包机能消掉这次拷贝（beta-ladder 约 1.8 s → 0.03 s，deep-n36 约 101 s → 63 s），但 unfold-before-literal 从约 52 s 退到 75 s，因为小 beta 上闭包机的常数更大。
 
@@ -242,7 +248,7 @@ beta-ladder、deep-n21、deep-n36、pair-n21 的差距大于方差。unfold 和 
 
 未做：闭包机仍在返回时把中性项的参数强制回表达式，被丢掉的证明如果出现在最终脊柱上还是会被复制。要把 deep-n36 再降下去，需要延迟替换本身成为表达式节点。完整 Init 这次没有测。
 
-## 更新：应用节点走直接映射缓存
+## 更新：应用节点走直接映射缓存 / Update: direct-mapped cache for applications
 
 `magma-list-deep-n21` 的采样里，`AddExpr` 约占 41% 的时间。主哈希表的平均链长约 1.1，时间花在每次 `mk_app` 都重算哈希。这一轮在哈希表前面加了一张 2^18 槽的直接映射，键是 `(函数, 参数)`，命中就返回已经建过的表达式。区域回收和 `purge` 把世代加一，整张表作废，不用逐槽扫描。2^16 和 2^20 在 n21 上各跑了两次，都没有比 2^18 更快，所以留在 18。
 
@@ -273,7 +279,7 @@ deep-n21 两组区间不相交（main 最快 2.834，本轮最慢 2.707）。dee
 
 未做：闭包机返回中性项时仍会强制参数。deep-n36 里大约 19 万次 `Nat.casesOn` 和 `List.get` 展开还在。完整 Init 导出不在这个环境里，没有测。
 
-## 更新：完整 Init 58547 / 0
+## 更新：完整 Init 58547 / 0 / Update: full Init 58547 / 0
 
 上一版 main（`650f2e6`，同一份 Lean 4.36.0 / lean4export 3.1.0 导出）在这台机器上：rc 1，58532 通过、15 拒绝，wall 126.565 s，用户态 121.895 s，系统态 4.404 s，峰值 RSS 3750812 KB。唯一的根拒绝是 `_private.Init.Data.String.Lemmas.Decode.0.String.utf8EncodeChar_lt_utf8EncodeChar_of_utf8Size_lt`，其余 14 个是未知常量连带失败。报的是资源上限，撞上的是单声明 2000 万新表达式的上限：`Char.val` 是松 de Bruijn 变量，不是 Nat 字面量，`Nat.div.go._f` 和 `Nat.shiftRight._f` 按后继一步步展开这个字符码。
 
@@ -287,7 +293,7 @@ deep-n21 两组区间不相交（main 最快 2.834，本轮最慢 2.707）。dee
 
 导出 6,495,296 行，332 MB，58547 个声明。计时用 `taskset -c 0` 和 `resource.getrusage` 的 `ru_utime` / `ru_maxrss`，没有设 `ulimit -v`。Arena：`python3 arena/run.py` 对这次的内核、超时上限 400 s，good 138 接受，bad 92 拒绝，没有超时或崩溃。
 
-## 更新：def_eq 按 let 形状和值共享
+## 更新：def_eq 按 let 形状和值共享 / Update: share def_eq by let shape and value
 
 `denote_blastCpopLayer.go._unary` 卡在开放项的 definitional equality：每个 binder 换一个 `ctx_stamp`，同一批 Nat 比较重新做。这一轮只改缓存，不改判定规则。
 
