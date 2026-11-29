@@ -17,7 +17,17 @@ ulimit -s unlimited
 ./kernel file.ndjson
 ```
 
-Exit status: `0` if every declaration is accepted, `1` if any is rejected, `2` if the file cannot be read or the arguments are wrong. A second argument prints each declaration name as it is checked.
+Exit status: `0` if every declaration is accepted, `1` if any is rejected or skipped (a declaration kind this checker does not handle was not checked), `2` if the file cannot be read or the arguments are wrong. A second argument prints each declaration name as it is checked.
+
+Before the summary, the checker prints every axiom the file admits, in order. For an export of one declaration and the declarations it depends on, that list is what the declaration trusts. `Quot` is a kernel primitive and is not an axiom.
+
+```
+axioms:
+  propext
+  Classical.choice
+```
+
+`NOCACHE=1` recomputes definitional equality, reduction and type inference instead of reusing a cached result. Substitution and lifting stay memoized. It is for testing: the accept and reject answers must match a normal run.
 
 The checker uses a deep call stack, so `ulimit -s unlimited` is required.
 
@@ -42,9 +52,11 @@ The previous build did not finish Mathlib: it was killed at about 14.9 GB after 
 
 ```
 python3 tests/run.py ./kernel
+python3 tests/diffcache.py ./kernel
+python3 tests/gen_cache_attacks.py --check
 ```
 
-`tests/accept` holds exports that must be accepted and `tests/reject` exports that must be rejected. Each reject file ends in a false theorem, such as `Eq' T.b T.a` for a type `T` with two constructors, that earlier builds accepted: an equality proved under one set of binders was reused under another. `tests/accept/quot-lift-held-in-field` is a Lean export that earlier builds rejected.
+`tests/accept` holds exports that must be accepted and `tests/reject` exports that must be rejected. Each reject file ends in a false theorem, such as `Eq' T.b T.a` for a type `T` with two constructors, that a checker accepts only if it reuses an equality cached under other binders. `tests/diffcache.py` runs every file twice, once with `NOCACHE=1`, and requires the same declarations to be accepted and rejected. `tests/src` holds the Lean sources of the generated files; `tests/gen_cache_attacks.py` rebuilds the false theorems from the true exports. `tests/accept/with-axiom.ndjson` must report the axiom it admits. On Init, the first 43875 declarations matched a normal run with the result caches off, and none of them were rejected. `BitVec.flattenList.toNatAux.eq_3` had not finished after 30 minutes, so that run was stopped. The normal Init run is unaffected.
 
 ## Limits
 
@@ -52,3 +64,6 @@ python3 tests/run.py ./kernel
 - The definitional-equality cache is lossy: an entry can be overwritten and the work done again.
 - Every expression from the export stays in memory. The file itself is read a line at a time. Std peaked near 4.4 GB and Mathlib near 12.8 GB, so Mathlib needs a machine with more than that free.
 - An export of a gigabyte or more gets its expression table reserved from the file size. `STORE_CAP=n` overrides the number of expressions reserved.
+- Accepting a file means this checker derived every declaration. It is not a certified copy of Lean's kernel.
+
+Licensed under Apache-2.0. See `LICENSE`.

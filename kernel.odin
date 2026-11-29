@@ -139,7 +139,17 @@ lc_slot :: proc(t: ^[]Ent, a, b, c: int) -> ^Ent {
 	h = (h ~ (h >> 31)) * 0xFF51AFD7ED558CCD
 	return &t^[int(h >> 20) & ((1 << LC_BITS) - 1)]
 }
+// NOCACHE=1 recomputes definitional equality, reduction and types. Those are
+// the results a context can change. Substitution and lifting stay memoized:
+// they are functions of the term alone, and dropping them makes a whole export
+// impractical to recheck. Hash-consing stays on; it only shares identical terms.
+no_cache: bool
+result_cache :: proc(t: ^[]Ent) -> bool {
+	return t == &lc_whnfc || t == &lc_whnf || t == &lc_infer || t == &lc_defeq
+}
+
 lc_get :: proc(t: ^[]Ent, a, b, c: int) -> (int, bool) {
+	if no_cache && result_cache(t) do return 0, false
 	e := lc_slot(t, a, b, c)
 	if e.gen == cache_gen && e.a == a && e.b == b && e.c == c {
 		if e.hi < len(exprs) && e.hi < len(born) && int(born[e.hi]) <= e.stamp do return e.r, true
@@ -148,6 +158,7 @@ lc_get :: proc(t: ^[]Ent, a, b, c: int) -> (int, bool) {
 	return 0, false
 }
 lc_put :: proc(t: ^[]Ent, a, b, c, r: int, hi: int) {
+	if no_cache && result_cache(t) do return
 	e := lc_slot(t, a, b, c)
 	e^ = Ent{a, b, c, r, cache_gen, hi, stamp_ctr}
 }
@@ -1229,7 +1240,6 @@ body_exceeds :: proc(root, budget: int) -> bool {
 	}
 	return false
 }
-only_decl: string // debugging aid (ONLY=name): trust every other declaration
 whnf_core_raw :: proc(e: int) -> int { return use_lazy ? whnf_core_lazy(e) : whnf_core_eager(e) }
 
 // One whnf walk may unfold a Nat fuel wrapper (div.go._f, shiftRight._f, …)
@@ -3591,11 +3601,12 @@ check_export :: proc() {
 	env = make(map[int]Decl)
 
 	n_ok, n_fail, n_skip := 0, 0, 0
+	axioms := make([dynamic]int)
 	if os.get_env("PROF", context.allocator) != "" { prof_on = true; prof_start() }
 	use_lazy = os.get_env("LAZY", context.allocator) != ""
 	eager_beta = os.get_env("EAGER_BETA", context.allocator) != ""
 	if s := os.get_env("BETA_NODES", context.allocator); s != "" do beta_nodes = strconv.atoi(s)
-	only_decl = os.get_env("ONLY", context.allocator)
+	no_cache = os.get_env("NOCACHE", context.allocator) != ""
 	diag_on = os.get_env("DIAG", context.allocator) != ""
 	no_strip = os.get_env("NOSTRIP", context.allocator) != ""
 	if s := os.get_env("TREE", context.allocator); s != "" {
@@ -3818,11 +3829,12 @@ check_export :: proc() {
 		fuel = 0; fuel_out = false; aborted = false; eff_limit = FUEL_LIMIT
 		if len(os.args) > 2 do fmt.eprintfln("checking %s", names[name])
 		trace_on = len(os.args) > 3 && os.args[3] == names[name]
-		ok_decl := !dup_decl && ((only_decl != "" && names[name] != only_decl) || check_decl(d))
+		ok_decl := !dup_decl && check_decl(d)
 		if dup_decl { failure = fmt.aprintf("duplicate declaration %s", names[name]) }
 		if fuel_out { ok_decl = false; failure = "resource limit exceeded (fuel)" }
 		if ok_decl {
 			env[name] = d
+			if d.kind == .Axiom do append(&axioms, name)
 			fmt.printf("OK    %s\n", names[name])
 			n_ok += 1
 		} else {
@@ -3833,6 +3845,11 @@ check_export :: proc() {
 		if len(exprs) - wm_exprs > 300_000 { purge() }
 	}
 	}
+	// Every axiom the file admits, in order. For an export of one declaration
+	// and its dependencies, this is the trust base of that declaration.
+	fmt.printf("axioms:\n")
+	for a in axioms do fmt.printf("  %s\n", names[a])
+	delete(axioms)
 	fmt.printf("\n%d accepted, %d rejected, %d skipped\n", n_ok, n_fail, n_skip)
 	mem_report()
 	if os.get_env("PROF", context.allocator) != "" {
@@ -3840,7 +3857,8 @@ check_export :: proc() {
 		fmt.eprintfln("STALE %d gc %d", lc_stale, gc_runs)
 		fmt.eprintfln("APP hits %d miss %d", app_hits, app_miss)
 	}
-	if n_fail > 0 do os.exit(1)
+	// A skipped declaration was not checked, so the file is not verified.
+	if n_fail > 0 || n_skip > 0 do os.exit(1)
 }
 
 pc_unf, pc_whnf, pc_rn, pc_inf, pc_de, pc_inst, pc_eta: int
