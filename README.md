@@ -56,7 +56,7 @@ python3 tests/diffcache.py ./kernel
 python3 tests/gen_cache_attacks.py --check
 ```
 
-`tests/accept` holds exports that must be accepted and `tests/reject` exports that must be rejected. Each reject file ends in a false theorem, such as `Eq' T.b T.a` for a type `T` with two constructors, that a checker accepts only if it reuses an equality cached under other binders. `tests/diffcache.py` runs every file twice, once with `NOCACHE=1`, and requires the same declarations to be accepted and rejected. `tests/src` holds the Lean sources of the generated files; `tests/gen_cache_attacks.py` rebuilds the false theorems from the true exports. `tests/accept/with-axiom.ndjson` must report the axiom it admits.
+`tests/accept` holds exports that must be accepted and `tests/reject` exports that must be rejected. Each reject file ends in a false theorem, such as `Eq' T.b T.a` for a type `T` with two constructors, that a checker accepts only if it reuses an equality cached under other binders. `tests/diffcache.py` runs every file twice, once with `NOCACHE=1`, and requires the same declarations to be accepted and rejected. `tests/src` holds the Lean sources of the generated files; `tests/gen_cache_attacks.py` rebuilds the false theorems from the true exports. `tests/accept/with-axiom.ndjson` must report the axiom it admits. On Init, the first 43875 declarations matched a normal run with the result caches off, and none of them were rejected. `BitVec.flattenList.toNatAux.eq_3` had not finished after 30 minutes, so that run was stopped. The normal Init run is unaffected.
 
 ## Limits
 
