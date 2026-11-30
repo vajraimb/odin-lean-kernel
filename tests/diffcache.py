@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """A cached run and a NOCACHE=1 run must accept and reject the same declarations.
+开缓存与 NOCACHE=1 必须接受、拒绝相同的声明。
 
 usage: tests/diffcache.py <kernel> [ndjson ...]
 With no files, every tests/accept and tests/reject export is checked.
