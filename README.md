@@ -54,6 +54,49 @@ Against the previous build, Init was timed three times each, alternating, while 
 
 The previous build did not finish Mathlib: it was killed at about 14.9 GB after 48867 accepts, inside `CommRingCat.instCreatesLimitRingCatForget₂RingHomCarrierCarrier`. On an export of that declaration and its 2247 dependencies, the previous build had not finished after 150 s; this build checks all of them in 4.2 s.
 
+### Representative proofs
+
+On 2026-11-30 the same checker was run on single theorems from that Mathlib, each exported with the declarations its proof depends on. Every file was accepted, none were rejected or skipped, and none admitted `sorryAx`. Each file's axioms were `propext`, `Quot.sound` and `Classical.choice`, in some order. The wall times are one run each, measured around the process, not pinned to a core, and not a repeated benchmark. A larger closure takes longer because there is more to check.
+
+| Theorem | Declarations | Wall |
+| --- | --- | --- |
+| Infinitude of primes, `Nat.exists_infinite_primes` | 2943 | 2.811 s |
+| Fundamental theorem of arithmetic, `Nat.prod_primeFactorsList` and `Nat.primeFactorsList_unique` | 3287 | 2.802 s |
+| Cantor's theorem, `Cardinal.cantor` | 3337 | 2.877 s |
+| Irrationality of √2, `irrational_sqrt_two` | 10524 | 8.373 s |
+| Wilson's theorem, `Nat.prime_iff_fac_equiv_neg_one` | 6673 | 5.121 s |
+| Quadratic reciprocity, `legendreSym.quadratic_reciprocity` | 35360 | 65.773 s |
+| Bertrand's postulate, `Nat.exists_prime_lt_and_le_two_mul` | 30346 | 53.621 s |
+| Pythagorean theorem, `EuclideanGeometry.dist_sq_eq_dist_sq_add_dist_sq_iff_angle_eq_pi_div_two` | 15919 | 12.054 s |
+| Fermat's Last Theorem for n = 4, `fermatLastTheoremFour` | 7584 | 6.536 s |
+| Intermediate value theorem, `intermediate_value_Icc` | 2885 | 2.135 s |
+| Fundamental theorem of algebra, `Complex.exists_root` | 46210 | 82.176 s |
+| Fermat's Last Theorem for n = 3, `fermatLastTheoremThree` | 66956 | 200.221 s |
+
+`fermatLastTheoremFour` and `fermatLastTheoremThree` are the cases Mathlib has, not the full theorem. The Pythagorean line is the Euclidean form: the angle at the middle point is a right angle exactly when the squares of the distances add. `Complex.exists_root` says a nonconstant complex polynomial has a root.
+
+On 2026-12-01 the same checker ran a second set, measured the same way. Every file was accepted, with nothing rejected, skipped, or depending on `sorryAx`. Bézout's lemma and the Chinese remainder theorem admit only `propext` and `Quot.sound`. Every other file in this set also admits `Classical.choice`.
+
+| Theorem | Declarations | Wall |
+| --- | --- | --- |
+| Bézout's lemma, `Int.gcd_eq_gcd_ab` | 1013 | 1.602 s |
+| Chinese remainder theorem, `Nat.modEq_and_modEq_iff_modEq_mul` | 1078 | 1.141 s |
+| Schröder–Bernstein, `Function.Embedding.schroeder_bernstein` | 1419 | 1.245 s |
+| Lagrange's theorem, `Subgroup.card_subgroup_dvd_card` | 5324 | 3.303 s |
+| Fermat's little theorem, `ZMod.pow_card_sub_one_eq_one` | 8060 | 4.699 s |
+| Lagrange's four-square theorem, `Nat.sum_four_squares` | 12611 | 10.018 s |
+| Sylow's first theorem, `Sylow.exists_subgroup_card_pow_prime` | 12404 | 8.548 s |
+| A Liouville number is transcendental, `transcendental_liouvilleNumber` | 20697 | 18.904 s |
+| The reals are uncountable, `Cardinal.not_countable_real` | 15740 | 10.441 s |
+| Basel problem, `hasSum_zeta_two` | 41696 | 54.795 s |
+| Mean value theorem, `exists_hasDerivAt_eq_slope` | 16229 | 14.055 s |
+| Cauchy–Schwarz, `inner_mul_inner_self_le` | 12683 | 8.702 s |
+| Irrationality of π, `irrational_pi` | 40634 | 57.962 s |
+| Fundamental theorem of calculus, `intervalIntegral.integral_eq_sub_of_hasDerivAt` | 35833 | 38.587 s |
+| Dirichlet's theorem, `Nat.forall_exists_prime_gt_and_modEq` | 66030 | 135.343 s |
+
+`Sylow.exists_subgroup_card_pow_prime` is the form "if `p ^ n` divides the order of a finite group, the group has a subgroup of that order." Dirichlet's line is infinitely many primes in a coprime residue class. The Basel line is `∑ 1/n² = π²/6`. The Liouville line is one family of transcendental reals, not a claim that π is transcendental. The calculus line is `∫_a^b f' = f b - f a`.
+
 ### Tests
 
 ```
@@ -125,6 +168,49 @@ Init 和 Mathlib 运行时机器上没有别的任务。Std 是和 Arena 一起�
 相对上一个构建，Init 交替各测了三次，另一个核上还有任务：之前用户时间 89.78 秒（标准差 0.89），现在 94.47 秒（标准差 2.16）。Init 大约慢 5%。Std 和 Mathlib 没有这样的对照，表里的数字都是单次样本。
 
 上一个构建没有跑完 Mathlib：接受了 48867 个之后，在 `CommRingCat.instCreatesLimitRingCatForget₂RingHomCarrierCarrier` 里、驻留大约 14.9 GB 时被杀掉。把该声明和它的 2247 个依赖单独导出，上一个构建 150 秒还没结束；这个构建 4.2 秒查完。
+
+### 有代表性的证明
+
+2026-11-30，用同一个检查器查了这份 Mathlib 里的单条定理。每份导出是该定理加上证明所依赖的声明。每份文件都被接受，没有拒绝，没有跳过，也没有承认 `sorryAx`。每份文件的公理都是 `propext`、`Quot.sound` 和 `Classical.choice`，次序不一。墙钟是各跑一次、包住进程测的，没有绑核，也不是重复基准。闭包越大，要查的声明越多，时间就越长。
+
+| 定理 | 声明数 | 墙钟 |
+| --- | --- | --- |
+| 素数无穷，`Nat.exists_infinite_primes` | 2943 | 2.811 秒 |
+| 算术基本定理，`Nat.prod_primeFactorsList` 与 `Nat.primeFactorsList_unique` | 3287 | 2.802 秒 |
+| 康托尔定理，`Cardinal.cantor` | 3337 | 2.877 秒 |
+| √2 无理，`irrational_sqrt_two` | 10524 | 8.373 秒 |
+| 威尔逊定理，`Nat.prime_iff_fac_equiv_neg_one` | 6673 | 5.121 秒 |
+| 二次互反律，`legendreSym.quadratic_reciprocity` | 35360 | 65.773 秒 |
+| 伯特兰公设，`Nat.exists_prime_lt_and_le_two_mul` | 30346 | 53.621 秒 |
+| 勾股定理，`EuclideanGeometry.dist_sq_eq_dist_sq_add_dist_sq_iff_angle_eq_pi_div_two` | 15919 | 12.054 秒 |
+| 费马大定理 n = 4，`fermatLastTheoremFour` | 7584 | 6.536 秒 |
+| 介值定理，`intermediate_value_Icc` | 2885 | 2.135 秒 |
+| 代数基本定理，`Complex.exists_root` | 46210 | 82.176 秒 |
+| 费马大定理 n = 3，`fermatLastTheoremThree` | 66956 | 200.221 秒 |
+
+`fermatLastTheoremFour` 和 `fermatLastTheoremThree` 是 Mathlib 里已有的情形，不是完整的费马大定理。勾股那条是欧氏空间里的形式：中间点的夹角为直角，当且仅当两段距离的平方相加。`Complex.exists_root` 说的是非常数复多项式有根。
+
+2026-12-01，同一个检查器又查了一批，测法相同。每份文件都被接受，没有拒绝，没有跳过，也不依赖 `sorryAx`。贝祖引理和中国剩余定理只承认 `propext` 和 `Quot.sound`。这一批里的其他文件还承认 `Classical.choice`。
+
+| 定理 | 声明数 | 墙钟 |
+| --- | --- | --- |
+| 贝祖引理，`Int.gcd_eq_gcd_ab` | 1013 | 1.602 秒 |
+| 中国剩余定理，`Nat.modEq_and_modEq_iff_modEq_mul` | 1078 | 1.141 秒 |
+| 施罗德–伯恩斯坦定理，`Function.Embedding.schroeder_bernstein` | 1419 | 1.245 秒 |
+| 拉格朗日定理，`Subgroup.card_subgroup_dvd_card` | 5324 | 3.303 秒 |
+| 费马小定理，`ZMod.pow_card_sub_one_eq_one` | 8060 | 4.699 秒 |
+| 拉格朗日四平方定理，`Nat.sum_four_squares` | 12611 | 10.018 秒 |
+| 西罗第一定理，`Sylow.exists_subgroup_card_pow_prime` | 12404 | 8.548 秒 |
+| 刘维尔数超越，`transcendental_liouvilleNumber` | 20697 | 18.904 秒 |
+| 实数不可数，`Cardinal.not_countable_real` | 15740 | 10.441 秒 |
+| 巴塞尔问题，`hasSum_zeta_two` | 41696 | 54.795 秒 |
+| 中值定理，`exists_hasDerivAt_eq_slope` | 16229 | 14.055 秒 |
+| 柯西–施瓦茨不等式，`inner_mul_inner_self_le` | 12683 | 8.702 秒 |
+| π 无理，`irrational_pi` | 40634 | 57.962 秒 |
+| 微积分基本定理，`intervalIntegral.integral_eq_sub_of_hasDerivAt` | 35833 | 38.587 秒 |
+| 狄利克雷定理，`Nat.forall_exists_prime_gt_and_modEq` | 66030 | 135.343 秒 |
+
+`Sylow.exists_subgroup_card_pow_prime` 的内容是：若 `p ^ n` 整除有限群的阶，则存在这个阶的子群。狄利克雷那条是与模互素的剩余类里有无穷多个素数。巴塞尔那条是 `∑ 1/n² = π²/6`。刘维尔那条是一族超越实数，不是「π 超越」。微积分那条是 `∫_a^b f' = f b - f a`。
 
 ### 测试
 
